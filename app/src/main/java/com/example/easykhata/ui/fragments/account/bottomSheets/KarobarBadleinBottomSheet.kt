@@ -15,6 +15,7 @@ import com.example.easykhata.databinding.BottomSheetKarobarBadleinBinding
 import com.example.easykhata.ui.adapters.KarobarBadleinAdapter
 import com.example.easykhata.ui.viewModels.auth.BusinessViewModel
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 class KarobarBadleinBottomSheet : BottomSheetDialogFragment() {
     private lateinit var binding: BottomSheetKarobarBadleinBinding
@@ -38,6 +39,7 @@ class KarobarBadleinBottomSheet : BottomSheetDialogFragment() {
         setupRecyclerView()
         setupClicks()
         observeBusinesses()
+        observeDeleteBusinessState()
     }
     private fun setupRecyclerView() {
         businessAdapter = KarobarBadleinAdapter(
@@ -49,7 +51,7 @@ class KarobarBadleinBottomSheet : BottomSheetDialogFragment() {
                 }
             },
             onDeleteClick = { businessUi ->
-                // Business deletion will be implemented later.
+                showDeleteBusinessConfirmation(businessUi)
             }
         )
         binding.karobarBadleinRv.apply {
@@ -129,6 +131,40 @@ class KarobarBadleinBottomSheet : BottomSheetDialogFragment() {
             businessAdapter.submitList(businessUiList)
         }
     }
+    private fun observeDeleteBusinessState() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                businessViewModel.deleteBusinessState.collect { state ->
+                    when (state) {
+                        is UiState.Idle -> {
+                            hideProgress()
+                        }
+                        is UiState.Loading -> {
+                            showProgress()
+                        }
+                        is UiState.Success -> {
+                            hideProgress()
+                            Toast.makeText(
+                                requireContext(),
+                                "Business deleted successfully",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            businessViewModel.resetDeleteBusinessState()
+                        }
+                        is UiState.Error -> {
+                            hideProgress()
+                            Toast.makeText(
+                                requireContext(),
+                                state.message,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            businessViewModel.resetDeleteBusinessState()
+                        }
+                    }
+                }
+            }
+        }
+    }
     private fun setupClicks() {
         binding.karobarBadlein.setOnClickListener {
             dismiss()
@@ -137,6 +173,27 @@ class KarobarBadleinBottomSheet : BottomSheetDialogFragment() {
                 "KarobarNaamBottomSheet"
             )
         }
+    }
+    private fun showDeleteBusinessConfirmation(businessUi: BusinessUi) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Delete Business")
+            .setMessage(
+                "Are you sure you want to delete " +
+                        "\"${businessUi.business.businessName}\"?\n\n" +
+                        "All customers, expenses, items, sales and other " +
+                        "business data will be permanently deleted."
+            )
+            .setNegativeButton("Cancel") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .setPositiveButton("Delete") { dialog, _ ->
+                dialog.dismiss()
+
+                businessViewModel.deleteBusiness(
+                    businessUi.business.businessId
+                )
+            }
+            .show()
     }
     private fun showProgress() {
         binding.customerProgressOverlay.visibility = View.VISIBLE
