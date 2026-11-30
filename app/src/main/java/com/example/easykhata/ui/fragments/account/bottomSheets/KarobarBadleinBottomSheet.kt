@@ -188,7 +188,6 @@ class KarobarBadleinBottomSheet : BottomSheetDialogFragment() {
             }
             .setPositiveButton("Delete") { dialog, _ ->
                 dialog.dismiss()
-
                 businessViewModel.deleteBusiness(
                     businessUi.business.businessId
                 )
