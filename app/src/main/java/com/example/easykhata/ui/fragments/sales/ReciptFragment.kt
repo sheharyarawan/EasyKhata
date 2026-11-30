@@ -15,6 +15,7 @@ import com.example.easykhata.data.models.UiState
 import com.example.easykhata.data.models.sales.Sale
 import com.example.easykhata.databinding.FragmentReciptBinding
 import com.example.easykhata.ui.adapters.ReceiptItemsAdapter
+import com.example.easykhata.ui.viewModels.account.ProfileViewModel
 import com.example.easykhata.ui.viewModels.auth.BusinessViewModel
 import com.example.easykhata.ui.viewModels.sales.SalesViewModel
 import com.example.easykhata.utils.showConfirmationDialog
@@ -25,16 +26,19 @@ class ReciptFragment : Fragment(R.layout.fragment_recipt) {
     lateinit var binding: FragmentReciptBinding
     private val salesViewModel: SalesViewModel by activityViewModels()
     private val businessViewModel: BusinessViewModel by activityViewModels()
+    private val profileViewModel: ProfileViewModel by activityViewModels()
     private val args: ReciptFragmentArgs by navArgs()
     private lateinit var receiptAdapter: ReceiptItemsAdapter
     private var currentSale: Sale? = null
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        binding= FragmentReciptBinding.bind(view)
+        binding = FragmentReciptBinding.bind(view)
         setupClicks()
         loadReceipt()
         setupRecyclerView()
         observeSaleDetails()
         observeDeleteSale()
+        observeUserInfo()
+        observeBusinessInfo()
     }
     private fun setupClicks() {
         binding.apply {
@@ -129,6 +133,50 @@ class ReciptFragment : Fragment(R.layout.fragment_recipt) {
             }
         }
     }
+    private fun observeUserInfo() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                profileViewModel.userState.collect { state ->
+                    when (state) {
+                        is UiState.Success -> {
+                            binding.shopNumber.text = state.data.phoneNumber
+                        }
+                        is UiState.Error -> {
+                            Toast.makeText(
+                                requireContext(),
+                                state.message,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        is UiState.Loading,
+                        UiState.Idle -> Unit
+                    }
+                }
+            }
+        }
+    }
+    private fun observeBusinessInfo() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                profileViewModel.businessInfoState.collect { state ->
+                    when (state) {
+                        is UiState.Success -> {
+                            binding.shopName.text = state.data.businessName
+                        }
+                        is UiState.Error -> {
+                            Toast.makeText(
+                                requireContext(),
+                                state.message,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        is UiState.Loading,
+                        UiState.Idle -> Unit
+                    }
+                }
+            }
+        }
+    }
     private fun setUpReceipt(sale: Sale) = with(binding) {
         currentSale = sale
         val invoice = getString(R.string.inv, sale.invoiceNumber)
@@ -169,12 +217,14 @@ class ReciptFragment : Fragment(R.layout.fragment_recipt) {
         }
         receiptAdapter.submitList(sale.items)
     }
-    private fun loadReceipt(){
-        val businessId= businessViewModel.businessId.value
-        if(businessId.isNullOrBlank()){
+    private fun loadReceipt() {
+        val businessId = businessViewModel.businessId.value
+        if (businessId.isNullOrBlank()) {
             return
         }
-        salesViewModel.getSale(businessId,args.saleId)
+        profileViewModel.loadUserInfo()
+        profileViewModel.loadActiveBusinessInfo()
+        salesViewModel.getSale(businessId, args.saleId)
     }
     private fun showDeleteConfirmation(sale: Sale) {
         showConfirmationDialog(
