@@ -21,16 +21,16 @@ class BusinessViewModel @Inject constructor(
     val businessId = _businessId.asStateFlow()
     private val _newBusinessState =
         MutableStateFlow<UiState<String>>(UiState.Idle)
-
     val newBusinessState = _newBusinessState.asStateFlow()
     private val _businessesState =
         MutableStateFlow<UiState<List<Business>>>(UiState.Idle)
-
     val businessesState = _businessesState.asStateFlow()
     private val _switchBusinessState =
         MutableStateFlow<UiState<String>>(UiState.Idle)
-
     val switchBusinessState = _switchBusinessState.asStateFlow()
+    private val _deleteBusinessState =
+        MutableStateFlow<UiState<String>>(UiState.Idle)
+    val deleteBusinessState = _deleteBusinessState.asStateFlow()
     fun createUserWithBusiness(
         user: User,
         business: Business
@@ -123,6 +123,28 @@ class BusinessViewModel @Inject constructor(
             }
         )
     }
+    fun deleteBusiness(businessId: String) {
+        if (businessId.isBlank()) {
+            _deleteBusinessState.value =
+                UiState.Error("Invalid business")
+            return
+        }
+        _deleteBusinessState.value = UiState.Loading
+        businessRepository.deleteBusiness(
+            businessId = businessId,
+            onSuccess = {
+                _deleteBusinessState.value =
+                    UiState.Success(businessId)
+                loadUserBusinesses()
+            },
+            onFailure = { exception ->
+                _deleteBusinessState.value =
+                    UiState.Error(
+                        exception.message ?: "Unable to delete business"
+                    )
+            }
+        )
+    }
     fun resetNewBusinessState() {
         _newBusinessState.value = UiState.Idle
     }
@@ -137,6 +159,9 @@ class BusinessViewModel @Inject constructor(
     }
     fun resetBusinessesState() {
         _businessesState.value = UiState.Idle
+    }
+    fun resetDeleteBusinessState() {
+        _deleteBusinessState.value = UiState.Idle
     }
     fun resetSwitchBusinessState() {
         _switchBusinessState.value = UiState.Idle
