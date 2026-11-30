@@ -38,5 +38,10 @@ interface BusinessRepository {
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     )
+    fun deleteBusiness(
+        businessId: String,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    )
     fun removeActiveBusinessInfoListener()
 }

@@ -2,6 +2,8 @@ package com.example.easykhata.data.repositories
 import com.example.easykhata.data.models.auth.Business
 import com.example.easykhata.data.models.auth.User
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import javax.inject.Inject
@@ -278,6 +280,124 @@ class BusinessRepositoryImpl @Inject constructor(
             .addOnFailureListener { exception ->
                 onFailure(exception)
             }
+    }
+
+    override fun deleteBusiness(
+        businessId: String,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val currentUser = firebaseAuth.currentUser
+        if (currentUser == null) {
+            onFailure(Exception("User is not authenticated"))
+            return
+        }
+        val userRef = firestore.collection("users")
+            .document(currentUser.uid)
+        val businessesRef = userRef.collection("business")
+        val businessRef = businessesRef.document(businessId)
+        userRef.get()
+            .addOnSuccessListener { userDocument ->
+                if (!userDocument.exists()) {
+                    onFailure(Exception("User information not found"))
+                    return@addOnSuccessListener
+                }
+                val activeBusinessId =
+                    userDocument.getString("activeBusinessId")
+                if (activeBusinessId == businessId) {
+                    onFailure(Exception("You cannot delete your active business"))
+                    return@addOnSuccessListener
+                }
+                businessesRef.get()
+                    .addOnSuccessListener { businessesSnapshot ->
+                        if (businessesSnapshot.size() <= 1) {
+                            onFailure(Exception("You cannot delete your only business"))
+                            return@addOnSuccessListener
+                        }
+                        if (businessesSnapshot.documents.none {
+                                it.id == businessId
+                            }) {
+                            onFailure(Exception("Business not found"))
+                            return@addOnSuccessListener
+                        }
+                        val collectionNames = listOf(
+                            "customers",
+                            "expenses",
+                            "items",
+                            "sales",
+                            "salesMetadata",
+                            "wasooliReminders"
+                        )
+                        deleteBusinessCollections(
+                            businessRef = businessRef,
+                            collectionNames = collectionNames,
+                            index = 0,
+                            onSuccess = onSuccess,
+                            onFailure = onFailure
+                        )
+                    }
+                    .addOnFailureListener(onFailure)
+            }
+            .addOnFailureListener(onFailure)
+    }
+    private fun deleteBusinessCollections(
+        businessRef: DocumentReference,
+        collectionNames: List<String>,
+        index: Int,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        if (index >= collectionNames.size) {
+            businessRef.delete()
+                .addOnSuccessListener {
+                    onSuccess()
+                }
+                .addOnFailureListener(onFailure)
+            return
+        }
+        val collectionRef =
+            businessRef.collection(collectionNames[index])
+        deleteCollectionDocuments(
+            collectionRef = collectionRef,
+            onSuccess = {
+                deleteBusinessCollections(
+                    businessRef = businessRef,
+                    collectionNames = collectionNames,
+                    index = index + 1,
+                    onSuccess = onSuccess,
+                    onFailure = onFailure
+                )
+            },
+            onFailure = onFailure
+        )
+    }
+    private fun deleteCollectionDocuments(
+        collectionRef: CollectionReference,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        collectionRef.limit(450)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.isEmpty) {
+                    onSuccess()
+                    return@addOnSuccessListener
+                }
+                val batch = firestore.batch()
+                snapshot.documents.forEach { document ->
+                    batch.delete(document.reference)
+                }
+                batch.commit()
+                    .addOnSuccessListener {
+                        deleteCollectionDocuments(
+                            collectionRef = collectionRef,
+                            onSuccess = onSuccess,
+                            onFailure = onFailure
+                        )
+                    }
+                    .addOnFailureListener(onFailure)
+            }
+            .addOnFailureListener(onFailure)
     }
     override fun removeActiveBusinessInfoListener() {
         activeBusinessUserListener?.remove()
