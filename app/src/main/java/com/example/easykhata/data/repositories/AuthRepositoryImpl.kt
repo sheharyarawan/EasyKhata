@@ -134,6 +134,18 @@ class AuthRepositoryImpl @Inject constructor(
                 onFailure(exception)
             }
     }
+    override fun signOut(
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        try {
+            removeUserInfoListener()
+            firebaseAuth.signOut()
+            onSuccess()
+        } catch (exception: Exception) {
+            onFailure(exception)
+        }
+    }
     override fun removeUserInfoListener() {
         userInfoListener?.remove()
         userInfoListener = null

@@ -28,5 +28,9 @@ interface AuthRepository {
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     )
+    fun signOut(
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    )
     fun removeUserInfoListener()
 }
