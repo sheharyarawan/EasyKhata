@@ -24,6 +24,9 @@ class AuthViewModel @Inject constructor(
     private val _resendOtpState =
         MutableStateFlow<UiState<PhoneAuthData>>(UiState.Idle)
     val resendOtpState = _resendOtpState.asStateFlow()
+    private val _signOutState =
+        MutableStateFlow<UiState<Boolean>>(UiState.Idle)
+    val signOutState = _signOutState.asStateFlow()
     fun sendOtp(
         phoneNumber: String,
         activity: Activity
@@ -122,5 +125,21 @@ class AuthViewModel @Inject constructor(
                 )
             }
         }
+    }
+    fun signOut() {
+        _signOutState.value = UiState.Loading
+        authRepository.signOut(
+            onSuccess = {
+                _signOutState.value = UiState.Success(true)
+            },
+            onFailure = { exception ->
+                _signOutState.value = UiState.Error(
+                    exception.message ?: "Unable to sign out"
+                )
+            }
+        )
+    }
+    fun resetSignOutState() {
+        _signOutState.value = UiState.Idle
     }
 }
