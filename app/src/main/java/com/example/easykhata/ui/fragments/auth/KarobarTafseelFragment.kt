@@ -12,6 +12,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.example.easykhata.R
+import com.example.easykhata.data.models.Source
 import com.example.easykhata.data.models.UiState
 import com.example.easykhata.data.models.auth.Business
 import com.example.easykhata.data.models.auth.User
@@ -93,8 +94,11 @@ class KarobarTafseelFragment : Fragment(R.layout.fragment_karobar_tafseel) {
     private fun setUpClicks() {
         binding.apply {
             tvKarobarType.setOnClickListener {
+                val action= KarobarTafseelFragmentDirections.actionKarobarTafseelFragmentToKarobarTypeFragment2(
+                    Source.ADD
+                )
                 findNavController().navigate(
-                    R.id.action_karobarTafseelFragment_to_karobarTypeFragment2
+                  action
                 )
             }
             aagayBarheinButton.setOnClickListener {

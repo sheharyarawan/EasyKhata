@@ -20,6 +20,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import androidx.navigation.navOptions
+import com.example.easykhata.ui.fragments.account.bottomSheets.RateEasyKhataBottomSheet
+
 @AndroidEntryPoint
 class AccountFragment : Fragment(R.layout.fragment_account) {
     private lateinit var binding: FragmentAccountBinding
@@ -196,6 +198,12 @@ class AccountFragment : Fragment(R.layout.fragment_account) {
             }
             logout.setOnClickListener {
                 showLogoutConfirmationDialog()
+            }
+            rateEasyKhata.setOnClickListener {
+                RateEasyKhataBottomSheet().show(
+                    parentFragmentManager,
+                    "RateEasyKhataBottomSheet"
+                )
             }
         }
     }

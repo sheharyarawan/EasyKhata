@@ -13,6 +13,8 @@ import com.example.easykhata.data.repositories.LocationRepository
 import com.example.easykhata.data.repositories.LocationRepositoryImpl
 import com.example.easykhata.data.repositories.PhoneContactsRepository
 import com.example.easykhata.data.repositories.PhoneContactsRepositoryImpl
+import com.example.easykhata.data.repositories.RatingRepository
+import com.example.easykhata.data.repositories.RatingRepositoryImpl
 import com.example.easykhata.data.repositories.SalesRepository
 import com.example.easykhata.data.repositories.SalesRepositoryImpl
 import com.example.easykhata.data.repositories.WasooliRepository
@@ -70,4 +72,9 @@ abstract class RepositoryModule {
     abstract fun bindLocationRepository(
         locationRepositoryImpl: LocationRepositoryImpl
     ): LocationRepository
+    @Binds
+    @Singleton
+    abstract fun bindRatingRepository(
+        firebaseRatingRepository: RatingRepositoryImpl
+    ): RatingRepository
 }
